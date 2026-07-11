@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>คำนวณ BCT — HSL Cartons</title>
+<style>
+  :root {
+    --navy: #1B2A4A;
+    --navy-mid: #2C3E6B;
+    --navy-light: #3D5080;
+    --blue-accent: #4A6FA5;
+    --beige: #F5F0E8;
+    --beige-dark: #EDE6D8;
+    --beige-border: #D8CEBC;
+    --white: #ffffff;
+    --text: #1B2A4A;
+    --text-mid: #4A5568;
+    --text-light: #7A8BA6;
+    --purple-logo: #6B3FA0;
+    --success: #2E7D52;
+    --warning: #B76E00;
+    --danger: #C0392B;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--beige); font-family: 'Segoe UI','Noto Sans Thai',sans-serif; color: var(--text); min-height: 100vh; }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--navy);
+    padding: 0 28px;
+    display: flex; align-items: center; gap: 18px;
+    height: 64px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo-box {
+    background: #1B3A6B;
+    color: #fff;
+    font-weight: 900;
+    font-size: 17px;
+    letter-spacing: 2px;
+    padding: 7px 14px;
+    border-radius: 7px;
+    font-style: normal;
+    flex-shrink: 0;
+    border: 2px solid rgba(255,255,255,0.25);
+    text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.15);
+  }
+  .header-divider { width: 1px; height: 34px; background: rgba(255,255,255,0.2); }
+  .header-text { flex: 1; }
+  .header-text h1 { color: #fff; font-size: 15px; font-weight: 700; }
+  .header-text p { color: var(--text-light); font-size: 11px; margin-top: 1px; }
+  .header-actions { display: flex; gap: 8px; }
+  .btn-header {
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 14px;
+    border-radius: 6px;
+    font-size: 12px; font-weight: 700;
+    cursor: pointer; border: none;
+    transition: all 0.15s;
+  }
+  .btn-print { background: rgba(255,255,255,0.12); color: #fff; }
+  .btn-print:hover { background: rgba(255,255,255,0.22); }
+  .btn-export { background: var(--blue-accent); color: #fff; }
+  .btn-export:hover { background: #3D5E8C; }
+
+  /* ── CONTAINER ── */
+  .container { max-width: 980px; margin: 0 auto; padding: 24px 16px 40px; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--white);
+    border: 1px solid var(--beige-border);
+    border-radius: 12px;
+    margin-bottom: 18px;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(27,42,74,0.06);
+  }
+  .card-header {
+    background: var(--navy);
+    color: #fff;
+    padding: 11px 18px;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.4px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-header .icon { font-size: 15px; }
+  .card-body { padding: 18px; }
+
+  /* ── FORM ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  @media(max-width:600px){ .grid-2,.grid-3{ grid-template-columns:1fr; } }
+
+  .field label {
+    display: block; font-size: 11px; font-weight: 700;
+    color: var(--text-mid); margin-bottom: 5px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .field label .req { color: var(--blue-accent); }
+  .input-wrap { position: relative; }
+  .input-wrap input, .input-wrap select {
+    width: 100%; padding: 9px 42px 9px 11px;
+    border: 1.5px solid var(--beige-border);
+    border-radius: 7px; font-size: 14px;
+    color: var(--text); background: #FDFCFA;
+    transition: border-color 0.2s;
+  }
+  .input-wrap select { padding-right: 11px; }
+  .input-wrap input:focus,.input-wrap select:focus {
+    outline: none; border-color: var(--blue-accent);
+    box-shadow: 0 0 0 3px rgba(74,111,165,0.12);
+  }
+  .unit {
+    position: absolute; right: 10px; top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px; color: var(--text-light); font-weight: 700;
+  }
+
+  /* ── RADIO ── */
+  .radio-group { display: flex; flex-direction: column; gap: 8px; }
+  .radio-opt {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 13px; border: 1.5px solid var(--beige-border);
+    border-radius: 8px; cursor: pointer;
+    background: #FDFCFA; transition: all 0.15s;
+  }
+  .radio-opt:hover { border-color: var(--blue-accent); background: #F0F4FA; }
+  .radio-opt input[type=radio] { margin-top:3px; accent-color: var(--blue-accent); }
+  .radio-opt .opt-label { font-size: 13px; font-weight: 700; color: var(--navy); }
+  .radio-opt .opt-desc { font-size: 11px; color: var(--text-light); margin-top: 2px; }
+
+  /* ── FLUTE TABS ── */
+  .sub-label { font-size: 11px; font-weight: 700; color: var(--text-mid); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .flute-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .flute-btn {
+    padding: 7px 18px; border: 2px solid var(--beige-border);
+    border-radius: 7px; cursor: pointer; font-size: 13px;
+    font-weight: 700; color: var(--text-mid); background: #FDFCFA;
+    transition: all 0.15s;
+  }
+  .flute-btn:hover { border-color: var(--blue-accent); color: var(--blue-accent); }
+  .flute-btn.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+
+  /* ── GRADE CHIPS ── */
+  .grade-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+  .grade-chip {
+    padding: 4px 10px; border: 1.5px solid var(--beige-border);
+    border-radius: 20px; font-size: 11px; font-weight: 700;
+    cursor: pointer; color: var(--text-mid); background: #FDFCFA;
+    transition: all 0.15s;
+  }
+  .grade-chip:hover { border-color: var(--blue-accent); color: var(--blue-accent); }
+  .grade-chip.active { background: var(--navy-mid); border-color: var(--navy-mid); color: #fff; }
+
+  /* ── STACK CARDS ── */
+  .stack-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stack-card {
+    border: 2px solid var(--beige-border); border-radius: 9px;
+    padding: 13px; cursor: pointer; text-align: center;
+    background: #FDFCFA; transition: all 0.15s;
+  }
+  .stack-card:hover { border-color: var(--blue-accent); }
+  .stack-card.active { border-color: var(--blue-accent); background: #EEF3FA; }
+  .stack-card .stack-icon { font-size: 26px; margin-bottom: 5px; }
+  .stack-card .stack-name { font-size: 12px; font-weight: 700; color: var(--navy); }
+  .stack-card .stack-sub { font-size: 11px; color: var(--text-light); margin-top: 2px; }
+
+  /* ── CALC BUTTON ── */
+  .btn-calc {
+    width: 100%; padding: 14px;
+    background: var(--navy); color: #fff;
+    border: none; border-radius: 9px;
+    font-size: 16px; font-weight: 800;
+    cursor: pointer; letter-spacing: 0.5px;
+    transition: background 0.2s;
+    box-shadow: 0 4px 14px rgba(27,42,74,0.25);
+  }
+  .btn-calc:hover { background: var(--navy-mid); }
+
+  /* ── ERROR ── */
+  .error-msg {
+    background: #FDEDEC; color: var(--danger);
+    border: 1px solid #F5B7B1; border-radius: 7px;
+    padding: 10px 14px; font-size: 13px; font-weight: 600;
+    margin-bottom: 14px; display: none;
+  }
+
+  /* ── RESULT ── */
+  #result-panel { display: none; }
+  .result-main {
+    background: var(--navy);
+    border-radius: 12px; padding: 26px 24px;
+    text-align: center; margin-bottom: 16px;
+    position: relative; overflow: hidden;
+  }
+  .result-main::before {
+    content: 'BCT'; position: absolute;
+    font-size: 120px; font-weight: 900;
+    color: rgba(255,255,255,0.04);
+    right: -10px; bottom: -20px;
+    letter-spacing: -4px;
+  }
+  .result-main .bct-label { font-size: 12px; letter-spacing: 1.5px; color: rgba(255,255,255,0.6); margin-bottom: 6px; text-transform: uppercase; }
+  .result-main .bct-val { font-size: 64px; font-weight: 900; color: #fff; line-height: 1; }
+  .result-main .bct-unit { font-size: 18px; color: rgba(255,255,255,0.5); margin-top: 4px; }
+  .result-main .bct-note { font-size: 12px; margin-top: 16px; color: rgba(255,255,255,0.7); border-top: 1px solid rgba(255,255,255,0.12); padding-top: 14px; }
+
+  .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  @media(max-width:500px){ .result-grid{ grid-template-columns:1fr; } }
+  .result-item {
+    background: var(--white); border: 1px solid var(--beige-border);
+    border-radius: 9px; padding: 14px;
+  }
+  .result-item .ri-label { font-size: 11px; color: var(--text-light); font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 4px; }
+  .result-item .ri-val { font-size: 22px; font-weight: 900; color: var(--navy); }
+  .result-item .ri-sub { font-size: 11px; color: var(--text-mid); margin-top: 3px; }
+
+  .badge-ok  { display:inline-block; background:#E3F5EC; color:var(--success); padding:4px 12px; border-radius:20px; font-size:12px; font-weight:800; }
+  .badge-warn{ display:inline-block; background:#FEF3E2; color:var(--warning); padding:4px 12px; border-radius:20px; font-size:12px; font-weight:800; }
+  .badge-err { display:inline-block; background:#FDEDEC; color:var(--danger);  padding:4px 12px; border-radius:20px; font-size:12px; font-weight:800; }
+
+  .spec-table { width:100%; border-collapse:collapse; font-size:13px; }
+  .spec-table td { padding:8px 10px; border-bottom:1px solid var(--beige-border); }
+  .spec-table tr:last-child td { border-bottom:none; }
+  .spec-table td:first-child { color:var(--text-mid); font-weight:600; width:55%; }
+  .spec-table td:last-child { font-weight:700; color:var(--navy); text-align:right; }
+
+  /* ── PRINT STYLES ── */
+  @media print {
+    header { position:static; }
+    .btn-header, .btn-calc { display:none !important; }
+    #result-panel { display:block !important; }
+    body { background:#fff; }
+    .card { box-shadow:none; border:1px solid #ccc; }
+  }
+
+  /* ── FOOTER ── */
+  footer { text-align:center; padding:20px; font-size:12px; color:var(--text-light); border-top:1px solid var(--beige-border); margin-top:10px; }
+  footer strong { color: var(--navy); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo-box">HSL</div>
+  <div class="header-divider"></div>
+  <div class="header-text">
+    <h1>คำนวณความแข็งแรงกล่องกระดาษลูกฟูก (BCT)</h1>
+    <p>Box Compression Test Calculator — HSL Cartons Co., Ltd.</p>
+  </div>
+  <div class="header-actions">
+    <button class="btn-header btn-print" onclick="window.print()">🖨️ Print</button>
+    <button class="btn-header btn-export" onclick="exportCSV()">⬇️ Export CSV</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- 1: DIMENSIONS -->
+  <div class="card">
+    <div class="card-header"><span class="icon">📦</span> ข้อมูลสินค้าและขนาดกล่อง</div>
+    <div class="card-body">
+      <div class="grid-3" style="margin-bottom:14px">
+        <div class="field"><label>กว้าง (W) <span class="req">*</span></label>
+          <div class="input-wrap"><input type="number" id="width" placeholder="0" min="0"><span class="unit">ซม.</span></div></div>
+        <div class="field"><label>ยาว (L) <span class="req">*</span></label>
+          <div class="input-wrap"><input type="number" id="length" placeholder="0" min="0"><span class="unit">ซม.</span></div></div>
+        <div class="field"><label>สูง (H) <span class="req">*</span></label>
+          <div class="input-wrap"><input type="number" id="height" placeholder="0" min="0"><span class="unit">ซม.</span></div></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>น้ำหนักสินค้าในกล่อง <span class="req">*</span></label>
+          <div class="input-wrap"><input type="number" id="weight" placeholder="0" min="0" step="0.1"><span class="unit">กก.</span></div></div>
+        <div class="field"><label>จำนวนชั้นที่ต้องการวางซ้อน <span class="req">*</span></label>
+          <div class="input-wrap"><input type="number" id="layers" placeholder="0" min="1"><span class="unit">ชั้น</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2: LOAD TYPE -->
+  <div class="card">
+    <div class="card-header"><span class="icon">⚖️</span> ประเภทสินค้า (ความสามารถรับน้ำหนัก)</div>
+    <div class="card-body">
+      <div class="radio-group">
+        <label class="radio-opt"><input type="radio" name="loadtype" value="1.0" checked>
+          <div><div class="opt-label">รับน้ำหนักได้ 100%</div>
+               <div class="opt-desc">กระป๋องอลูมิเนียม, กระเบื้องแผ่นเรียบ, ขวดแก้ว</div></div></label>
+        <label class="radio-opt"><input type="radio" name="loadtype" value="0.5">
+          <div><div class="opt-label">รับน้ำหนักได้บ้าง 50%</div>
+               <div class="opt-desc">ผักผลไม้, ทิชชู่, ผ้าอนามัย, เครื่องใช้ไฟฟ้า (มีโฟม), พัดลม</div></div></label>
+        <label class="radio-opt"><input type="radio" name="loadtype" value="0.0">
+          <div><div class="opt-label">รับน้ำหนักไม่ได้เลย 0%</div>
+               <div class="opt-desc">อาหาร, ถุง Aseptic, Frozen food, สินค้าห้องเย็น</div></div></label>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3: PAPER -->
+  <div class="card">
+    <div class="card-header"><span class="icon">📄</span> โครงสร้างกระดาษ</div>
+    <div class="card-body">
+      <div style="margin-bottom:18px">
+        <div class="sub-label">ประเภทลอน (Flute Type)</div>
+        <div class="flute-tabs">
+          <button class="flute-btn" onclick="selectFlute('B',this)">B — 3 ชั้น</button>
+          <button class="flute-btn active" onclick="selectFlute('C',this)">C — 3 ชั้น</button>
+          <button class="flute-btn" onclick="selectFlute('BC',this)">BC — 5 ชั้น</button>
+        </div>
+      </div>
+      <div id="paper-3ply">
+        <div class="grid-3">
+          <div><div class="sub-label">ปะนอก (Outer Liner)</div><div class="grade-grid" id="grades-outer"></div></div>
+          <div><div class="sub-label">ลอน (Fluting)</div><div class="grade-grid" id="grades-flute"></div></div>
+          <div><div class="sub-label">ปะใน (Inner Liner)</div><div class="grade-grid" id="grades-inner"></div></div>
+        </div>
+      </div>
+      <div id="paper-5ply" style="display:none">
+        <div class="grid-2" style="margin-bottom:14px">
+          <div><div class="sub-label">ปะนอก (Outer Liner)</div><div class="grade-grid" id="grades-outer5"></div></div>
+          <div><div class="sub-label">ลอน B</div><div class="grade-grid" id="grades-fluteb"></div></div>
+        </div>
+        <div class="grid-3">
+          <div><div class="sub-label">ปะกลาง (Medium)</div><div class="grade-grid" id="grades-mid"></div></div>
+          <div><div class="sub-label">ลอน C</div><div class="grade-grid" id="grades-flutec"></div></div>
+          <div><div class="sub-label">ปะใน (Inner Liner)</div><div class="grade-grid" id="grades-inner5"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4: STORAGE -->
+  <div class="card">
+    <div class="card-header"><span class="icon">🏭</span> เงื่อนไขการจัดเก็บ</div>
+    <div class="card-body">
+      <div style="margin-bottom:18px">
+        <div class="sub-label">ลักษณะการเรียงซ้อน</div>
+        <div class="stack-grid">
+          <div class="stack-card active" onclick="selectStack('column',this)">
+            <div class="stack-icon">🗂️</div>
+            <div class="stack-name">Column Stacking</div>
+            <div class="stack-sub">ตรงแนว (×1.00)</div>
+          </div>
+          <div class="stack-card" onclick="selectStack('interlock',this)">
+            <div class="stack-icon">🔀</div>
+            <div class="stack-name">Interlocking</div>
+            <div class="stack-sub">สลับแนว (×0.80)</div>
+          </div>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="field"><label>การเคลื่อนย้าย</label>
+          <div class="input-wrap"><select id="handling">
+            <option value="1.0">1-2 ครั้ง (×1.00)</option>
+            <option value="0.9">3-5 ครั้ง (×0.90)</option>
+            <option value="0.8">6-10 ครั้ง (×0.80)</option>
+          </select></div></div>
+        <div class="field"><label>ความชื้นสัมพัทธ์ (RH%)</label>
+          <div class="input-wrap"><select id="humidity">
+            <option value="1.0">RH 80% (×1.00)</option>
+            <option value="0.85" selected>RH 90% (×0.85)</option>
+            <option value="0.7">RH 100% (×0.70)</option>
+          </select></div></div>
+        <div class="field"><label>ระยะเวลาจัดเก็บ</label>
+          <div class="input-wrap"><select id="storage">
+            <option value="1.0">30 วัน (×1.00)</option>
+            <option value="0.9">60 วัน (×0.90)</option>
+            <option value="0.8">90 วัน (×0.80)</option>
+          </select></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="error-msg" id="err-msg">⚠️ กรุณากรอกข้อมูลให้ครบถ้วน</div>
+  <button class="btn-calc" onclick="calculate()">🧮 คำนวณ BCT</button>
+
+  <!-- RESULT -->
+  <div id="result-panel" style="margin-top:22px">
+    <div class="result-main">
+      <div class="bct-label">BCT Required — ความแข็งแรงที่ต้องการ</div>
+      <div class="bct-val" id="r-bct">—</div>
+      <div class="bct-unit">kgf</div>
+      <div class="bct-note" id="r-note">—</div>
+    </div>
+
+    <div class="result-grid">
+      <div class="result-item">
+        <div class="ri-label">BCT จากสูตร McKee (Raw)</div>
+        <div class="ri-val" id="r-mckee">—</div>
+        <div class="ri-sub">kgf — ค่ากระดาษรองรับได้</div>
+      </div>
+      <div class="result-item">
+        <div class="ri-label">น้ำหนักกดทับกล่องล่าง</div>
+        <div class="ri-val" id="r-totalload">—</div>
+        <div class="ri-sub">kgf</div>
+      </div>
+      <div class="result-item">
+        <div class="ri-label">Safety Ratio</div>
+        <div class="ri-val" id="r-ratio">—</div>
+        <div class="ri-sub">BCT ÷ Load (แนะนำ ≥ 1.5)</div>
+      </div>
+      <div class="result-item">
+        <div class="ri-label">สถานะ</div>
+        <div class="ri-val" id="r-status">—</div>
+        <div class="ri-sub" id="r-status-sub"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="icon">📋</span> สรุปข้อมูลกล่อง</div>
+      <div class="card-body">
+        <table class="spec-table">
+          <tr><td>ขนาดกล่อง (W × L × H)</td><td id="s-size">—</td></tr>
+          <tr><td>โครงสร้างกระดาษ</td><td id="s-struct">—</td></tr>
+          <tr><td>ลอน</td><td id="s-flute">—</td></tr>
+          <tr><td>ECT รวม (Edge Crush Test)</td><td id="s-ect">—</td></tr>
+          <tr><td>เส้นรอบกล่อง (Perimeter)</td><td id="s-peri">—</td></tr>
+          <tr><td>Safety Factor ที่ใช้</td><td id="s-sf">—</td></tr>
+          <tr><td>สินค้ารับน้ำหนักได้</td><td id="s-load">—</td></tr>
+          <tr><td>วันที่คำนวณ</td><td id="s-date">—</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <strong>บริษัท เอชเอสแอล คาร์ตอนส์ จำกัด</strong><br>
+  19/1 หมู่ 4 ตำบลท่าไข่ อำเภอเมือง จังหวัดฉะเชิงเทรา 24000 &nbsp;|&nbsp; โทร. 038-086136-9 &nbsp;|&nbsp; Sales@hslcartons.co.th
+</footer>
+
+<script>
+const LINER_GRADES = [
+  'KA125','KA150','KA185','KA230','KA335',
+  'KH150','KH175','KH200','KH250',
+  'KI125','KI150','KI185',
+  'KL150','KL175','KL205','KL250',
+  'KS140','KS170',
+  'KT125',
+  'TS140','TS165','TS185','TS235'
+];
+const FLUTE_GRADES = ['CA105','CA115','CA125','CA150','CA185','CS110','CS125'];
+const ECT = {
+  // KA series
+  KA125:3.0, KA150:3.8, KA185:4.5, KA230:5.5, KA335:7.5,
+  // KH series
+  KH150:3.5, KH175:4.1, KH200:4.8, KH250:5.8,
+  // KI series
+  KI125:2.8, KI150:3.5, KI185:4.2,
+  // KL series
+  KL150:3.2, KL175:3.8, KL205:4.5, KL250:5.8,
+  // KS series
+  KS140:3.0, KS170:3.8,
+  // KT series
+  KT125:2.8,
+  // TS series
+  TS140:3.0, TS165:3.6, TS185:4.2, TS235:5.2,
+  // Fluting CA
+  CA105:2.2, CA115:2.4, CA125:2.6, CA150:3.2, CA185:3.8,
+  // Fluting CS
+  CS110:2.3, CS125:2.6
+};
+const FLUTE_DATA = {
+  B:{factor:1.35,thickness:0.3},
+  C:{factor:1.45,thickness:0.37},
+  BC:{factor_b:1.35,factor_c:1.45,thickness:0.6}
+};
+
+let selectedFlute = 'C', selectedStack = 'column';
+let gradeSelections = {};
+let lastResult = null;
+
+function init() {
+  buildGradeChips('grades-outer',  LINER_GRADES, 'outer',  'KA150');
+  buildGradeChips('grades-flute',  FLUTE_GRADES, 'flute',  'CA125');
+  buildGradeChips('grades-inner',  LINER_GRADES, 'inner',  'KA125');
+  buildGradeChips('grades-outer5', LINER_GRADES, 'outer5', 'KA150');
+  buildGradeChips('grades-fluteb', FLUTE_GRADES, 'fluteb', 'CA125');
+  buildGradeChips('grades-mid',    LINER_GRADES, 'mid',    'KA125');
+  buildGradeChips('grades-flutec', FLUTE_GRADES, 'flutec', 'CA125');
+  buildGradeChips('grades-inner5', LINER_GRADES, 'inner5', 'KA125');
+}
+
+function buildGradeChips(cid, grades, key, def) {
+  const c = document.getElementById(cid);
+  gradeSelections[key] = def;
+  grades.forEach(g => {
+    const el = document.createElement('span');
+    el.className = 'grade-chip' + (g === def ? ' active' : '');
+    el.textContent = g;
+    el.onclick = () => {
+      c.querySelectorAll('.grade-chip').forEach(x => x.classList.remove('active'));
+      el.classList.add('active');
+      gradeSelections[key] = g;
+    };
+    c.appendChild(el);
+  });
+}
+
+function selectFlute(f, btn) {
+  selectedFlute = f;
+  document.querySelectorAll('.flute-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('paper-3ply').style.display = f==='BC'?'none':'block';
+  document.getElementById('paper-5ply').style.display = f==='BC'?'block':'none';
+}
+
+function selectStack(s, card) {
+  selectedStack = s;
+  document.querySelectorAll('.stack-card').forEach(c => c.classList.remove('active'));
+  card.classList.add('active');
+}
+
+function calculate() {
+  const W = +document.getElementById('width').value;
+  const L = +document.getElementById('length').value;
+  const H = +document.getElementById('height').value;
+  const wt = +document.getElementById('weight').value;
+  const layers = +document.getElementById('layers').value;
+  const loadFactor = +document.querySelector('input[name=loadtype]:checked').value;
+  const handlingF = +document.getElementById('handling').value;
+  const humidityF = +document.getElementById('humidity').value;
+  const storageF  = +document.getElementById('storage').value;
+
+  const errEl = document.getElementById('err-msg');
+  if (!W||!L||!H||!wt||!layers) { errEl.style.display='block'; return; }
+  errEl.style.display = 'none';
+
+  let ectSum=0, structLabel='';
+  if (selectedFlute !== 'BC') {
+    const o=gradeSelections['outer'], fl=gradeSelections['flute'], inn=gradeSelections['inner'];
+    const fd=FLUTE_DATA[selectedFlute];
+    ectSum = ECT[o]+(ECT[fl]*fd.factor)+ECT[inn];
+    structLabel = `${o} / ลอน${selectedFlute}(${fl}) / ${inn}`;
+  } else {
+    const o=gradeSelections['outer5'],fb=gradeSelections['fluteb'],m=gradeSelections['mid'],fc=gradeSelections['flutec'],inn=gradeSelections['inner5'];
+    ectSum = ECT[o]+(ECT[fb]*FLUTE_DATA.BC.factor_b)+ECT[m]+(ECT[fc]*FLUTE_DATA.BC.factor_c)+ECT[inn];
+    structLabel = `${o} / ลอนB(${fb}) / ${m} / ลอนC(${fc}) / ${inn}`;
+  }
+
+  const perim = 2*(W+L);
+  const thickness = selectedFlute==='BC'?FLUTE_DATA.BC.thickness:FLUTE_DATA[selectedFlute].thickness;
+  const perim_m = perim/100, thick_m = thickness/100;
+  const bct_raw = 5.876*(ectSum*1000)*Math.sqrt(perim_m*thick_m)/9.81;
+  const stackF  = selectedStack==='interlock'?0.8:1.0;
+  const safetyF = handlingF*humidityF*storageF*stackF;
+  const bct_avail = bct_raw*safetyF;
+  const totalLoad = wt*(layers-1)*(1-loadFactor);
+  const ratio = totalLoad>0 ? bct_avail/totalLoad : Infinity;
+
+  let statusHTML, statusSub;
+  if (totalLoad===0) {
+    statusHTML = '<span class="badge-ok">✓ ไม่มีภาระกด</span>';
+    statusSub = 'ชั้นเดียว หรือสินค้ารับน้ำหนักทั้งหมด';
+  } else if (ratio>=1.5) {
+    statusHTML = '<span class="badge-ok">✓ ผ่าน (ปลอดภัยมาก)</span>';
+    statusSub = `Safety ratio: ${ratio.toFixed(2)}×`;
+  } else if (ratio>=1.0) {
+    statusHTML = '<span class="badge-warn">⚠ ผ่าน (ควรทดสอบจริง)</span>';
+    statusSub = `Safety ratio: ${ratio.toFixed(2)}× (แนะนำ ≥ 1.5)`;
+  } else {
+    statusHTML = '<span class="badge-err">✗ ไม่ผ่าน</span>';
+    statusSub = `BCT ไม่เพียงพอ (ratio: ${ratio.toFixed(2)}×)`;
+  }
+
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('th-TH',{year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
+
+  document.getElementById('r-bct').textContent = bct_avail.toFixed(1);
+  document.getElementById('r-mckee').textContent = bct_raw.toFixed(1);
+  document.getElementById('r-totalload').textContent = totalLoad.toFixed(1);
+  document.getElementById('r-ratio').textContent = isFinite(ratio)?ratio.toFixed(2)+'×':'∞';
+  document.getElementById('r-status').innerHTML = statusHTML;
+  document.getElementById('r-status-sub').textContent = statusSub;
+  document.getElementById('r-note').textContent =
+    `วางซ้อน ${layers} ชั้น × ${wt} กก./กล่อง | แรงกดทับ ${totalLoad.toFixed(1)} kgf | BCT ${bct_avail.toFixed(1)} kgf`;
+  document.getElementById('s-size').textContent = `${W} × ${L} × ${H} ซม.`;
+  document.getElementById('s-struct').textContent = structLabel;
+  document.getElementById('s-flute').textContent = `ลอน ${selectedFlute} (${selectedFlute==='BC'?'5 ชั้น':'3 ชั้น'})`;
+  document.getElementById('s-ect').textContent = `${ectSum.toFixed(2)} kN/m`;
+  document.getElementById('s-peri').textContent = `${perim.toFixed(0)} ซม.`;
+  document.getElementById('s-sf').textContent = `${safetyF.toFixed(3)} (humidity×handling×storage${selectedStack==='interlock'?'×interlock':''})`;
+  document.getElementById('s-load').textContent = `${(loadFactor*100).toFixed(0)}% ของน้ำหนักสินค้า`;
+  document.getElementById('s-date').textContent = dateStr;
+
+  lastResult = { W,L,H,wt,layers,loadFactor,handlingF,humidityF,storageF,stackF,safetyF,
+    ectSum,perim,structLabel,bct_raw,bct_avail,totalLoad,ratio,selectedFlute,dateStr };
+
+  document.getElementById('result-panel').style.display = 'block';
+  document.getElementById('result-panel').scrollIntoView({behavior:'smooth'});
+}
+
+function exportCSV() {
+  if (!lastResult) { alert('กรุณาคำนวณก่อน Export ครับ'); return; }
+  const r = lastResult;
+  const rows = [
+    ['รายการ','ค่า'],
+    ['บริษัท','HSL Cartons Co., Ltd.'],
+    ['วันที่',r.dateStr],
+    ['ขนาดกล่อง W×L×H (ซม.)',`${r.W}×${r.L}×${r.H}`],
+    ['น้ำหนักสินค้า (กก.)',r.wt],
+    ['จำนวนชั้น',r.layers],
+    ['ลอน',r.selectedFlute],
+    ['โครงสร้างกระดาษ',r.structLabel],
+    ['ECT รวม (kN/m)',r.ectSum.toFixed(2)],
+    ['เส้นรอบกล่อง (ซม.)',r.perim],
+    ['Safety Factor',r.safetyF.toFixed(3)],
+    ['BCT (McKee Raw) kgf',r.bct_raw.toFixed(1)],
+    ['BCT พร้อมใช้ kgf',r.bct_avail.toFixed(1)],
+    ['แรงกดทับ kgf',r.totalLoad.toFixed(1)],
+    ['Safety Ratio',isFinite(r.ratio)?r.ratio.toFixed(2):'∞'],
+  ];
+  const csv = rows.map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+  const blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `HSL_BCT_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+init();
+</script>
+</body>
+</html>
